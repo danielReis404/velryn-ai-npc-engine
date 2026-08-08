@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velryn — Live World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #06060a;
+    --bg-panel: rgba(20, 20, 31, 0.65);
+    --bg-chip: #151522;
+    --line: rgba(143, 139, 168, 0.15);
+    --gold: #e2c47c;
+    --gold-dim: rgba(216, 178, 92, 0.25);
+    --purple: #b39af7;
+    --purple-glow: rgba(169, 138, 246, 0.4);
+    --text: #f0eef5;
+    --dim: #9b97b0;
+    --hp-good: #6fd18a;
+    --hp-mid: #e0c15b;
+    --hp-bad: #ed6d68;
+    --safe: rgba(216, 178, 92, 0.12);
+    --tile: 60px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-base);
+    background-image: 
+      radial-gradient(circle at 10% 0%, rgba(169, 138, 246, 0.15), transparent 40%),
+      radial-gradient(circle at 90% 100%, rgba(216, 178, 92, 0.12), transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    color: var(--text);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    padding: 24px 32px;
+    overflow-x: hidden;
+  }
+
+  /* ---- Header ---------------------------------------------------------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    max-width: 1360px;
+    margin: 0 auto 24px auto;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    animation: fadeInDown 0.8s ease-out;
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2.2rem;
+    margin: 0;
+    letter-spacing: 0.05em;
+    background: linear-gradient(135deg, var(--gold), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 4px 20px rgba(169, 138, 246, 0.2);
+  }
+
+  .subtitle { 
+    color: var(--dim); 
+    font-size: 0.95rem; 
+    margin-top: 6px; 
+    font-weight: 400;
+  }
+
+  .status { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    font-size: 0.85rem; 
+    color: var(--dim);
+    background: var(--bg-panel);
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+  }
+
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--hp-bad);
+    box-shadow: 0 0 10px var(--hp-bad);
+    transition: all 0.4s ease;
+  }
+  .dot.live { 
+    background: var(--hp-good); 
+    box-shadow: 0 0 12px var(--hp-good); 
+    animation: pulseLive 2s infinite;
+  }
+
+  .tick-badge {
+    font-family: 'Cinzel', serif;
+    color: var(--gold);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .layout {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* ---- Map ---------------------------------------------------------- */
+  .map-wrap {
+    flex: 2;
+    min-width: 600px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+    overflow: auto; 
+    animation: fadeInUp 0.8s ease-out;
+  }
+
+  #mapOuter { 
+    position: relative; 
+    border-radius: 8px;
+    background-image: 
+      linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: var(--tile) var(--tile);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .tile {
+    position: absolute;
+    background: rgba(22, 22, 34, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    transform: scale(0.92); 
+    transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .tile:hover {
+    transform: scale(1);
+    background: rgba(169, 138, 246, 0.1);
+    border-color: rgba(169, 138, 246, 0.3);
+    z-index: 1;
+  }
+
+  .tile.safe {
+    background: var(--safe);
+    border-color: var(--gold-dim);
+    box-shadow: inset 0 0 20px rgba(216, 178, 92, 0.1);
+  }
+  
+  .city-label {
+    position: absolute;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 0 5px var(--gold-dim);
+    z-index: 3;
+  }
+
+  .poi-label {
+    position: absolute;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    color: var(--purple);
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    white-space: nowrap;
+    background: rgba(10, 10, 15, 0.7);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(169, 138, 246, 0.2);
+    backdrop-filter: blur(4px);
+    z-index: 3;
+  }
+  .poi-label .poi-icon { margin-right: 4px; }
+  .tile.poi { border-color: rgba(169, 138, 246, 0.2); }
+
+  /* ---- NPCs ---------------------------------------------------------- */
+  .npc-chip {
+    position: absolute;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    background: var(--bg-chip);
+    border: 2px solid var(--purple);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    cursor: pointer;
+    transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                top 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                opacity 0.4s, transform 0.2s;
+    z-index: 4;
+  }
+
+  /* Radar/Ping Animation */
+  .npc-chip:not(.monster)::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid var(--purple);
+    animation: ping 2.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .npc-chip:hover { 
+    transform: scale(1.15) translateY(-2px);
+    box-shadow: 0 6px 16px var(--purple-glow);
+    z-index: 5;
+  }
+  
+  .npc-chip.monster { 
+    border-color: var(--hp-bad); 
+    background: #241419; 
+  }
+  .npc-chip.dead { 
+    opacity: 0.2; 
+    filter: grayscale(1);
+    pointer-events: none; 
+  }
+
+  .npc-chip .mini-hp {
+    position: absolute;
+    bottom: -8px; left: 2px; right: 2px;
+    height: 4px;
+    background: rgba(0,0,0,0.8);
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .npc-chip .mini-hp > span { display: block; height: 100%; transition: width 0.3s ease; }
+
+  .name-label {
+    position: absolute;
+    top: -20px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.6rem;
+    font-weight: 500;
+    color: var(--text);
+    background: rgba(10,10,15,0.8);
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    border: 1px solid rgba(255,255,255,0.05);
+    backdrop-filter: blur(4px);
+  }
+
+  .legend { 
+    display: flex; gap: 20px; flex-wrap: wrap; 
+    margin-top: 20px; font-size: 0.8rem; color: var(--dim);
+    background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: 8px; 
+  }
+  .legend span.swatch { 
+    display: inline-block; width: 12px; height: 12px; 
+    border-radius: 4px; margin-right: 6px; vertical-align: middle; 
+  }
+  .legend .hint { margin-left: auto; color: #76728f; font-style: italic; }
+
+  /* ---- Sidebar -------------------------------------------------------- */
+  .sidebar { 
+    flex: 1; 
+    min-width: 340px; 
+    max-width: 420px;
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px; 
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    animation: fadeInRight 0.8s ease-out;
+    animation-fill-mode: both;
+  }
+  
+  .panel:nth-child(2) { animation-delay: 0.1s; }
+  .panel:nth-child(3) { animation-delay: 0.2s; }
+
+  .panel h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    margin: 0 0 16px 0;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #roster { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; padding-right: 4px; }
+
+  .roster-item { 
+    background: rgba(0,0,0,0.2);
+    border: 1px solid transparent;
+    padding: 10px 12px; 
+    cursor: pointer; 
+    border-radius: 8px; 
+    transition: all 0.2s ease; 
+  }
+  .roster-item:hover { 
+    background: rgba(169, 138, 246, 0.08); 
+    border-color: rgba(169, 138, 246, 0.2);
+    transform: translateX(4px);
+  }
+
+  .roster-name { font-weight: 600; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center;}
+  .roster-name .role { color: var(--dim); font-weight: 400; font-size: 0.75rem; background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;}
+
+  .hpbar { background: rgba(0,0,0,0.6); border-radius: 4px; height: 6px; margin: 8px 0; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);}
+  .hpbar > div { height: 100%; transition: width 0.4s ease; }
+
+  .last-action { color: var(--text); font-size: 0.8rem; line-height: 1.4; opacity: 0.8; }
+
+  #feed { display: flex; flex-direction: column-reverse; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px;}
+  .feed-line { 
+    font-size: 0.82rem; color: var(--dim); 
+    background: rgba(0,0,0,0.2);
+    border-left: 3px solid var(--purple); 
+    padding: 8px 12px; 
+    border-radius: 0 6px 6px 0;
+    animation: slideInLeft 0.3s ease-out;
+  }
+  .feed-line b { color: var(--gold); cursor: pointer; transition: color 0.2s; }
+  .feed-line b:hover { color: #fff; }
+
+  /* ---- Dialogue --------------------------------- */
+  #dialogue { display: flex; flex-direction: column; gap: 14px; max-height: 360px; overflow-y: auto; padding-right: 4px;}
+  .dialogue-empty { color: var(--dim); font-size: 0.85rem; font-style: italic; text-align: center; padding: 20px 0;}
+  
+  .thread { 
+    border: 1px solid rgba(255,255,255,0.05); 
+    border-radius: 12px; 
+    padding: 12px 14px; 
+    background: rgba(0,0,0,0.25); 
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+    animation: fadeIn 0.4s ease-out;
+  }
+  .thread-label {
+    font-family: 'Cinzel', serif; font-size: 0.75rem; color: var(--purple);
+    letter-spacing: 0.05em; margin-bottom: 10px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .thread-label::before { content: '💬'; font-size: 0.8rem; }
+  
+  .thread-line { font-size: 0.85rem; line-height: 1.5; margin-bottom: 8px; color: var(--text); }
+  .thread-line:last-child { margin-bottom: 0; }
+  .thread-line b { color: var(--gold); cursor: pointer; }
+  .thread-line b:hover { text-decoration: underline; }
+  .thread-line .arrow { color: var(--dim); margin: 0 4px; font-size: 0.8rem;}
+  .thread-line.trade { color: var(--hp-good); background: rgba(111, 209, 138, 0.1); padding: 4px 8px; border-radius: 4px;}
+  .thread-line.trade b { color: var(--hp-good); }
+
+  footer { max-width: 1360px; margin: 32px auto 0 auto; text-align: center; color: var(--dim); font-size: 0.8rem; opacity: 0.6; }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+  /* ---- History modal --------------------------------------------------- */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    opacity: 1; transition: opacity 0.3s ease;
+  }
+  .modal.hidden { opacity: 0; pointer-events: none; }
+
+  .modal-content {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    width: min(600px, 92vw);
+    max-height: 85vh;
+    display: flex; flex-direction: column;
+    padding: 28px;
+    box-shadow: 0 30px 100px rgba(0,0,0,0.8);
+    position: relative;
+    transform: translateY(0); transition: transform 0.3s ease;
+  }
+  .modal.hidden .modal-content { transform: translateY(20px); }
+
+  #closeHistory {
+    position: absolute; top: 20px; right: 20px;
+    background: rgba(255,255,255,0.05); border: none; color: var(--text);
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; cursor: pointer; transition: background 0.2s;
+  }
+  #closeHistory:hover { background: rgba(255,255,255,0.15); }
+
+  #historyTitle { font-family: 'Cinzel', serif; color: var(--gold); margin: 0 0 4px 0; font-size: 1.5rem; text-shadow: 0 2px 10px rgba(226, 196, 124, 0.2);}
+  #historySub { color: var(--dim); font-size: 0.85rem; margin-bottom: 20px; }
+
+  #historyFilterRow { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 0.85rem; color: var(--text); background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px;}
+  #historyFilter {
+    background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; outline: none; flex: 1;
+  }
+  #historyFilter:focus { border-color: var(--purple); }
+  #historyFilter option { background: var(--bg-base); }
+
+  #historyList { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; }
+  .history-line {
+    font-size: 0.88rem; line-height: 1.5;
+    background: rgba(0,0,0,0.3);
+    border-left: 3px solid var(--purple);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+  }
+  .history-empty { color: var(--dim); font-size: 0.9rem; text-align: center; padding: 40px 0; }
+
+  /* Keyframes for LinkedIn Video eye-candy */
+  @keyframes ping {
+    0% { transform: scale(1); opacity: 0.8; }
+    80%, 100% { transform: scale(1.8); opacity: 0; }
+  }
+  @keyframes pulseLive {
+    0% { box-shadow: 0 0 0 0 rgba(111, 209, 138, 0.4); }
+    70% { box-shadow: 0 0 0 8px rgba(111, 209, 138, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(111, 209, 138, 0); }
+  }
+  @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideInLeft { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🗺️ Velryn</h1>
+    <div class="subtitle">Autonomous AI-driven NPCs — each decides, remembers, and pursues their own goals</div>
+  </div>
+  <div class="status">
+    <span class="tick-badge" id="tick">TICK —</span>
+    <span class="dot" id="dot"></span>
+    <span id="statusText">CONNECTING...</span>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="map-wrap">
+    <div id="mapOuter">
+      <div id="tiles"></div>
+      <div id="npcLayer"></div>
+    </div>
+    <div class="legend">
+      <div><span class="swatch" style="background:var(--purple); box-shadow: 0 0 8px var(--purple)"></span>Character (AI)</div>
+      <div><span class="swatch" style="background:var(--hp-bad)"></span>Monster</div>
+      <div><span class="swatch" style="background:var(--safe); border: 1px solid var(--gold-dim)"></span>Safe Zone</div>
+      <div class="hint">Click a character to view their history</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel">
+      <h2>Inhabitants</h2>
+      <div id="roster">Waiting for the first tick...</div>
+    </div>
+    <div class="panel">
+      <h2>Conversations</h2>
+      <div id="dialogue">Waiting for the first tick...</div>
+    </div>
+    <div class="panel">
+      <h2>Recent Events</h2>
+      <div id="feed"></div>
+    </div>
+  </div>
+</div>
+
+<footer>As long as this tab is open, the world keeps running — close it and it pauses, saving AI API calls.</footer>
+
+<div class="modal hidden" id="historyModal">
+  <div class="modal-content">
+    <button id="closeHistory">✕</button>
+    <h2 id="historyTitle">—</h2>
+    <div id="historySub">Personal history, most recent first</div>
+    <div id="historyFilterRow">
+      Filter by interaction with:
+      <select id="historyFilter"><option value="">All</option></select>
+    </div>
+    <div id="historyList">Loading...</div>
+  </div>
+</div>
+
+<script>
+const TILE = 60;
+const tilesEl = document.getElementById('tiles');
+const npcLayerEl = document.getElementById('npcLayer');
+const mapOuterEl = document.getElementById('mapOuter');
+const rosterEl = document.getElementById('roster');
+const dialogueEl = document.getElementById('dialogue');
+const feedEl = document.getElementById('feed');
+const tickEl = document.getElementById('tick');
+const dotEl = document.getElementById('dot');
+const statusEl = document.getElementById('statusText');
+
+let gridW = 0, gridH = 0;
+const npcElements = {};   // name -> chip DOM element
+const lastActions = {};
+const knownNames = new Set();
+
+const ROLE_ICON = {
+  'Explorer': '🗺️', 'Guild Smith': '🔨', 'Cartographer': '📐',
+  'Veteran Hunter': '🏹', 'Relic Hunter': '💎', 'Merchant': '💰',
+  'Mercenary': '⚔️', 'Scholar': '📖', 'Beast Tamer': '🐾', 'Monster': '☠️',
+};
+function iconFor(npc) {
+  if (!npc.IsLLM) return '☠️';
+  return ROLE_ICON[npc.Role] || '🧑';
+}
+function hpColor(pct) {
+  if (pct > 60) return 'var(--hp-good)';
+  if (pct > 25) return 'var(--hp-mid)';
+  return 'var(--hp-bad)';
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function biomeTint(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  const hue = hash % 360;
+  return `hsla(${hue}, 60%, 40%, 0.25)`; 
+}
+
+function buildTiles(w, h, safeZone, biome, pois) {
+  gridW = w; gridH = h;
+  mapOuterEl.style.width = (w * TILE) + 'px';
+  mapOuterEl.style.height = (h * TILE) + 'px';
+  tilesEl.innerHTML = '';
+  let cityLabeled = false;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tile = document.createElement('div');
+      const safe = safeZone && safeZone[x] && safeZone[x][y];
+      const name = biome && biome[x] ? biome[x][y] : '';
+      const isPOI = name && name !== 'Wildlands' && !safe;
+      tile.className = 'tile' + (safe ? ' safe' : '') + (isPOI ? ' poi' : '');
+      tile.style.left = (x * TILE) + 'px';
+      tile.style.top = (y * TILE) + 'px';
+      tile.style.width = TILE + 'px';
+      tile.style.height = TILE + 'px';
+      if (isPOI) tile.style.background = biomeTint(name);
+      if (name) tile.title = name;
+      tilesEl.appendChild(tile);
+      if (safe && !cityLabeled) {
+        const label = document.createElement('div');
+        label.className = 'city-label';
+        label.textContent = '🏙️ Varn';
+        label.style.left = (x * TILE + 4) + 'px';
+        label.style.top = (y * TILE - 16) + 'px';
+        tilesEl.appendChild(label);
+        cityLabeled = true;
+      }
+    }
+  }
+
+  (pois || []).forEach(poi => {
+    const label = document.createElement('div');
+    label.className = 'poi-label';
+    label.innerHTML = '<span class="poi-icon">' + poi.icon + '</span>' + escapeHtml(poi.name);
+    label.style.left = (poi.x * TILE + 4) + 'px';
+    label.style.top = (poi.y * TILE - 18) + 'px';
+    tilesEl.appendChild(label);
+  });
+}
+
+function upsertChip(npc) {
+  let el = npcElements[npc.Name];
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'npc-chip' + (npc.IsLLM ? '' : ' monster');
+    el.innerHTML =
+      '<span class="glyph"></span>' +
+      '<span class="mini-hp"><span></span></span>' +
+      '<span class="name-label"></span>';
+    el.addEventListener('click', () => openHistory(npc.Name));
+    npcLayerEl.appendChild(el);
+    npcElements[npc.Name] = el;
+  }
+  
+  el.style.left = (npc.Position.X * TILE + TILE / 2 - 16) + 'px';
+  el.style.top = (npc.Position.Y * TILE + TILE / 2 - 16) + 'px';
+  el.querySelector('.glyph').textContent = iconFor(npc);
+  el.querySelector('.name-label').textContent = npc.IsLLM ? npc.Name : '';
+  
+  const pct = Math.max(0, Math.min(100, 100 * npc.HP / npc.MaxHP));
+  const hp = el.querySelector('.mini-hp > span');
+  hp.style.width = pct + '%';
+  hp.style.background = hpColor(pct);
+  el.title = npc.Name + ' (' + npc.Role + ') — ' + (npc.LastAction || '');
+  el.classList.toggle('dead', npc.HP <= 0);
+}
+
+function addFeedLine(name, text) {
+  const line = document.createElement('div');
+  line.className = 'feed-line';
+  const b = document.createElement('b');
+  b.textContent = name;
+  b.addEventListener('click', () => openHistory(name));
+  line.appendChild(b);
+  line.append(' ' + text);
+  feedEl.prepend(line);
+  while (feedEl.children.length > 30) feedEl.removeChild(feedEl.lastChild);
+}
+
+function pairKey(a, b) { return [a, b].sort().join('↔'); }
+
+function renderDialogue(entries) {
+  if (!entries || !entries.length) {
+    dialogueEl.innerHTML = '<div class="dialogue-empty">No conversations yet — as soon as two characters speak, the exchange will appear here.</div>';
+    return;
+  }
+
+  const threads = new Map(); 
+  for (const e of entries) {
+    const key = e.to ? pairKey(e.from, e.to) : ('solo:' + e.from);
+    const label = e.to ? pairKey(e.from, e.to).replace('↔', ' ↔ ') : (e.from + ' (alone)');
+    if (!threads.has(key)) threads.set(key, { label, lines: [], lastTurn: 0 });
+    const t = threads.get(key);
+    t.lines.push(e);
+    t.lastTurn = e.turn;
+  }
+
+  const sorted = [...threads.values()].sort((a, b) => b.lastTurn - a.lastTurn).slice(0, 6);
+
+  dialogueEl.innerHTML = sorted.map(t => {
+    const lastLines = t.lines.slice(-4);
+    const lineHTML = lastLines.map(l => {
+      const isTrade = l.text.startsWith('🤝');
+      const fromSpan = '<b>' + escapeHtml(l.from) + '</b>';
+      const toSpan = l.to ? '<span class="arrow">→</span><b>' + escapeHtml(l.to) + '</b>' : '';
+      return '<div class="thread-line' + (isTrade ? ' trade' : '') + '">' +
+        fromSpan + toSpan + ': ' + escapeHtml(l.text) +
+      '</div>';
+    }).join('');
+    return '<div class="thread"><div class="thread-label">' + escapeHtml(t.label) + '</div>' + lineHTML + '</div>';
+  }).join('');
+
+  dialogueEl.querySelectorAll('.thread-line b').forEach(b => {
+    b.addEventListener('click', () => openHistory(b.textContent));
+  });
+}
+
+function render(data) {
+  tickEl.textContent = 'TICK ' + data.turn;
+
+  if (gridW !== data.width || gridH !== data.height) {
+    buildTiles(data.width, data.height, data.safeZone, data.biome, data.pois);
+  }
+
+  renderDialogue(data.dialogue);
+
+  const npcs = data.npcs || {};
+  const seen = new Set();
+  const alive = Object.values(npcs).filter(n => n.HP > 0);
+  alive.sort((a, b) => (b.IsLLM - a.IsLLM) || a.Name.localeCompare(b.Name));
+
+  let rosterHTML = '';
+  for (const name in npcs) {
+    const npc = npcs[name];
+    seen.add(name);
+    knownNames.add(name);
+    upsertChip(npc);
+
+    if (npc.IsLLM && npc.HP > 0) {
+      const pct = Math.max(0, Math.min(100, 100 * npc.HP / npc.MaxHP));
+      rosterHTML +=
+        '<div class="roster-item" data-name="' + npc.Name + '">' +
+          '<div class="roster-name"><span>' + iconFor(npc) + ' ' + npc.Name + '</span><span class="role">' + npc.Role + '</span></div>' +
+          '<div class="hpbar"><div style="width:' + pct + '%;background:' + hpColor(pct) + '"></div></div>' +
+          '<div class="last-action">' + (npc.LastAction || 'observing the surroundings...') + '</div>' +
+        '</div>';
+    }
+
+    if (npc.LastAction && lastActions[npc.Name] !== npc.LastAction) {
+      if (lastActions[npc.Name] !== undefined) addFeedLine(npc.Name, npc.LastAction);
+      lastActions[npc.Name] = npc.LastAction;
+    }
+  }
+
+  for (const name in npcElements) {
+    if (!seen.has(name)) { npcElements[name].remove(); delete npcElements[name]; }
+  }
+
+  rosterEl.innerHTML = rosterHTML || '<div class="dialogue-empty">No characters alive.</div>';
+  rosterEl.querySelectorAll('.roster-item').forEach(el => {
+    el.addEventListener('click', () => openHistory(el.dataset.name));
+  });
+}
+
+// ---- History modal --------------------------------------------------------
+let currentHistory = [];
+const historyModal = document.getElementById('historyModal');
+const historyTitle = document.getElementById('historyTitle');
+const historyList = document.getElementById('historyList');
+const historyFilter = document.getElementById('historyFilter');
+
+async function openHistory(name) {
+  historyTitle.textContent = name;
+  historyList.innerHTML = '<div class="history-empty">Loading memories...</div>';
+  historyModal.classList.remove('hidden');
+
+  const others = [...knownNames].filter(n => n !== name).sort();
+  historyFilter.innerHTML = '<option value="">All</option>' + others.map(n => '<option>' + n + '</option>').join('');
+  historyFilter.value = '';
+
+  try {
+    const res = await fetch('/history?npc=' + encodeURIComponent(name));
+    if (!res.ok) throw new Error('no history yet');
+    const data = await res.json();
+    currentHistory = data.history || [];
+    applyHistoryFilter();
+  } catch (err) {
+    currentHistory = [];
+    historyList.innerHTML = '<div class="history-empty">No history yet for ' + escapeHtml(name) +
+      ' (or the database is not connected).</div>';
+  }
+}
+
+function applyHistoryFilter() {
+  const filter = historyFilter.value;
+  const filtered = filter ? currentHistory.filter(line => line.includes(filter)) : currentHistory;
+  historyList.innerHTML = filtered.length
+    ? filtered.map(line => '<div class="history-line">' + escapeHtml(line) + '</div>').join('')
+    : '<div class="history-empty">No records found with this filter.</div>';
+}
+
+historyFilter.addEventListener('change', applyHistoryFilter);
+document.getElementById('closeHistory').addEventListener('click', () => historyModal.classList.add('hidden'));
+historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.classList.add('hidden'); });
+
+// ---- Live connection --------------------------------------------------------
+const es = new EventSource('/events');
+es.onopen = () => { dotEl.classList.add('live'); statusEl.textContent = 'ONLINE'; statusEl.style.color = 'var(--hp-good)';};
+es.onerror = () => { dotEl.classList.remove('live'); statusEl.textContent = 'RECONNECTING...'; statusEl.style.color = 'var(--hp-mid)';};
+es.onmessage = (e) => {
+  try { render(JSON.parse(e.data)); } catch (err) { /* ignore malformed frame */ }
+};
+</script>
+</body>
+</html>
